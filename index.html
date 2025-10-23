@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Tools Suite</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .tool-card {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: #f9f9f9;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+        }
+        .tool-card:hover {
+            background: #e0e0e0;
+        }
+        .tool-card.new::before {
+            content: "New!";
+            background: #e74c3c;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #fff;
+            margin: 5% auto;
+            padding: 20px;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 8px;
+        }
+        .close {
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        input[type="file"], textarea, input[type="text"], input[type="number"], input[type="url"], button {
+            width: 100%;
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #3498db;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        .error { color: #e74c3c; }
+        .success { color: #2ecc71; }
+        .download-btn { display: none; }
+        @media (max-width: 600px) {
+            .tools-grid { grid-template-columns: 1fr; }
+            .modal-content { width: 90%; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://unpkg.com/docxtemplater@3.37.12/build/docxtemplater.js"></script>
+    <script src="https://unpkg.com/pizzip@3.1.7/dist/pizzip.min.js"></script>
+    <script src="https://unpkg.com/jimp@0.16.1/browser/lib/jimp.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>PDF Tools Suite</h1>
+        <div class="tools-grid">
+            <div class="tool-card" onclick="openTool('merge')">Merge PDF</div>
+            <div class="tool-card" onclick="openTool('split')">Split PDF</div>
+            <div class="tool-card" onclick="openTool('compress')">Compress PDF</div>
+            <div class="tool-card" onclick="openTool('pdf-to-word')">PDF to Word</div>
+            <div class="tool-card" onclick="openTool('pdf-to-ppt')">PDF to PowerPoint</div>
+            <div class="tool-card" onclick="openTool('pdf-to-excel')">PDF to Excel</div>
+            <div class="tool-card" onclick="openTool('word-to-pdf')">Word to PDF</div>
+            <div class="tool-card" onclick="openTool('ppt-to-pdf')">PowerPoint to PDF</div>
+            <div class="tool-card" onclick="openTool('excel-to-pdf')">Excel to PDF</div>
+            <div class="tool-card new" onclick="openTool('edit')">Edit PDF</div>
+            <div class="tool-card" onclick="openTool('pdf-to-jpg')">PDF to JPG</div>
+            <div class="tool-card" onclick="openTool('jpg-to-pdf')">JPG to PDF</div>
+            <div class="tool-card" onclick="openTool('sign')">Sign PDF</div>
+            <div class="tool-card" onclick="openTool('watermark')">Watermark</div>
+            <div class="tool-card" onclick="openTool('rotate')">Rotate PDF</div>
+            <div class="tool-card" onclick="openTool('html-to-pdf')">HTML to PDF</div>
+            <div class="tool-card" onclick="openTool('unlock')">Unlock PDF</div>
+            <div class="tool-card" onclick="openTool('protect')">Protect PDF</div>
+            <div class="tool-card" onclick="openTool('organize')">Organize PDF</div>
+            <div class="tool-card" onclick="openTool('pdf-to-pdfa')">PDF to PDF/A</div>
+            <div class="tool-card" onclick="openTool('repair')">Repair PDF</div>
+            <div class="tool-card" onclick="openTool('page-numbers')">Page Numbers</div>
+            <div class="tool-card" onclick="openTool('scan')">Scan to PDF</div>
+            <div class="tool-card" onclick="openTool('ocr')">OCR PDF</div>
+            <div class="tool-card new" onclick="openTool('compare')">Compare PDF</div>
+            <div class="tool-card new" onclick="openTool('redact')">Redact PDF</div>
+            <div class="tool-card new" onclick="openTool('crop')">Crop PDF</div>
+            <div class="tool-card" onclick="openTool('workflow')">Create Workflow</div>
+        </div>
+    </div>
+    <div id="toolModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="toolContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        function openTool(toolId) {
+            const modal = document.getElementById('toolModal');
+            const content = document.getElementById('toolContent');
+            const toolNames = {
+                merge: 'Merge PDF', split: 'Split PDF', compress: 'Compress PDF',
+                'pdf-to-word': 'PDF to Word', 'pdf-to-ppt': 'PDF to PowerPoint', 'pdf-to-excel': 'PDF to Excel',
+                'word-to-pdf': 'Word to PDF', 'ppt-to-pdf': 'PowerPoint to PDF', 'excel-to-pdf': 'Excel to PDF',
+                edit: 'Edit PDF', 'pdf-to-jpg': 'PDF to JPG', 'jpg-to-pdf': 'JPG to PDF',
+                sign: 'Sign PDF', watermark: 'Watermark', rotate: 'Rotate PDF',
+                'html-to-pdf': 'HTML to PDF', unlock: 'Unlock PDF', protect: 'Protect PDF',
+                organize: 'Organize PDF', 'pdf-to-pdfa': 'PDF to PDF/A', repair: 'Repair PDF',
+                'page-numbers': 'Page Numbers', scan: 'Scan to PDF', ocr: 'OCR PDF',
+                compare: 'Compare PDF', redact: 'Redact PDF', crop: 'Crop PDF', workflow: 'Create Workflow'
+            };
+            content.innerHTML = `
+                <h2>${toolNames[toolId]}</h2>
+                <input type="file" id="fileInput_${toolId}" multiple accept="${getAcceptTypes(toolId)}">
+                <div id="toolOptions_${toolId}"></div>
+                <button onclick="processTool('${toolId}')">Process</button>
+                <div id="message_${toolId}"></div>
+                <button id="downloadBtn_${toolId}" class="download-btn">Download Result</button>
+            `;
+            addToolSpecificOptions(toolId);
+            modal.style.display = 'block';
+        }
+
+        function getAcceptTypes(toolId) {
+            const types = {
+                merge: '.pdf', split: '.pdf', compress: '.pdf', 'pdf-to-word': '.pdf',
+                'pdf-to-ppt': '.pdf', 'pdf-to-excel': '.pdf', 'word-to-pdf': '.doc,.docx',
+                'ppt-to-pdf': '.ppt,.pptx', 'excel-to-pdf': '.xlsx,.xls', edit: '.pdf',
+                'pdf-to-jpg': '.pdf', 'jpg-to-pdf': '.jpg,.jpeg,.png', sign: '.pdf',
+                watermark: '.pdf', rotate: '.pdf', 'html-to-pdf': '.html', unlock: '.pdf',
+                protect: '.pdf', organize: '.pdf', 'pdf-to-pdfa': '.pdf', repair: '.pdf',
+                'page-numbers': '.pdf', scan: '.jpg,.png', ocr: '.pdf', compare: '.pdf',
+                redact: '.pdf', crop: '.pdf', workflow: '.json'
+            };
+            return types[toolId] || '*';
+        }
+
+        function addToolSpecificOptions(toolId) {
+            const options = document.getElementById(`toolOptions_${toolId}`);
+            if (toolId === 'watermark') {
+                options.innerHTML = `
+                    <input type="text" id="watermarkText" placeholder="Enter watermark text">
+                    <input type="number" id="watermarkOpacity" placeholder="Opacity (0-1)" min="0" max="1" step="0.1" value="0.5">
+                `;
+            } else if (toolId === 'rotate') {
+                options.innerHTML = `<input type="number" id="rotateAngle" placeholder="Angle (degrees)" value="90">`;
+            } else if (toolId === 'html-to-pdf') {
+                options.innerHTML = `<input type="url" id="htmlUrl" placeholder="Enter URL or paste HTML">`;
+            } else if (toolId === 'protect') {
+                options.innerHTML = `<input type="password" id="password" placeholder="Enter password">`;
+            } else if (toolId === 'organize') {
+                options.innerHTML = `<input type="text" id="pageOrder" placeholder="Enter page order (e.g., 1,3,2)">`;
+            } else if (toolId === 'workflow') {
+                options.innerHTML = `<textarea id="workflowConfig" placeholder='Enter workflow JSON, e.g., {"steps": ["merge", "watermark"]}'>`;
+            } else if (toolId === 'redact') {
+                options.innerHTML = `<input type="text" id="redactText" placeholder="Text to redact">`;
+            } else if (toolId === 'crop') {
+                options.innerHTML = `
+                    <input type="number" id="cropX" placeholder="X coordinate" value="0">
+                    <input type="number" id="cropY" placeholder="Y coordinate" value="0">
+                    <input type="number" id="cropWidth" placeholder="Width" value="100">
+                    <input type="number" id="cropHeight" placeholder="Height" value="100">
+                `;
+            }
+        }
+
+        async function processTool(toolId) {
+            const fileInput = document.getElementById(`fileInput_${toolId}`);
+            const message = document.getElementById(`message_${toolId}`);
+            const downloadBtn = document.getElementById(`downloadBtn_${toolId}`);
+            message.innerHTML = '';
+            downloadBtn.style.display = 'none';
+
+            try {
+                if (fileInput.files.length === 0 && !['html-to-pdf', 'workflow'].includes(toolId)) {
+                    throw new Error('Please select at least one file');
+                }
+
+                switch (toolId) {
+                    case 'merge': await mergePDFs(fileInput.files, message, downloadBtn); break;
+                    case 'split': await splitPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'compress': await compressPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'pdf-to-word': await pdfToWord(fileInput.files[0], message, downloadBtn); break;
+                    case 'pdf-to-ppt': await pdfToPpt(fileInput.files[0], message, downloadBtn); break;
+                    case 'pdf-to-excel': await pdfToExcel(fileInput.files[0], message, downloadBtn); break;
+                    case 'word-to-pdf': await wordToPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'ppt-to-pdf': await pptToPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'excel-to-pdf': await excelToPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'edit': await editPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'pdf-to-jpg': await pdfToJPG(fileInput.files[0], message, downloadBtn); break;
+                    case 'jpg-to-pdf': await jpgToPDF(fileInput.files, message, downloadBtn); break;
+                    case 'sign': await signPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'watermark': await watermarkPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'rotate': await rotatePDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'html-to-pdf': await htmlToPDF(message, downloadBtn); break;
+                    case 'unlock': await unlockPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'protect': await protectPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'organize': await organizePDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'pdf-to-pdfa': await pdfToPDFA(fileInput.files[0], message, downloadBtn); break;
+                    case 'repair': await repairPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'page-numbers': await addPageNumbers(fileInput.files[0], message, downloadBtn); break;
+                    case 'scan': await scanToPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'ocr': await ocrPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'compare': await comparePDFs(fileInput.files, message, downloadBtn); break;
+                    case 'redact': await redactPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'crop': await cropPDF(fileInput.files[0], message, downloadBtn); break;
+                    case 'workflow': await createWorkflow(fileInput.files[0], message, downloadBtn); break;
+                }
+            } catch (e) {
+                message.innerHTML = `<div class="error">Error: ${e.message}</div>`;
+            }
+        }
+
+        async function mergePDFs(files, message, downloadBtn) {
+            const doc = new jsPDF();
+            for (let file of files) {
+                const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 1 });
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    await page.render({ canvasContext: context, viewport }).promise;
+                    doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, 190, 277);
+                    if (i < pdf.numPages || file !== files[files.length - 1]) {
+                        doc.addPage();
+                    }
+                }
+            }
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">PDFs merged.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'merged.pdf');
+        }
+
+        async function splitPDF(file, message, downloadBtn) {
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const zip = new JSZip();
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const doc = new jsPDF();
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1 });
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: context, viewport }).promise;
+                doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, 190, 277);
+                zip.file(`page_${i}.pdf`, doc.output('blob'));
+            }
+            const content = await zip.generateAsync({ type: 'blob' });
+            message.innerHTML = '<div class="success">PDF split into pages.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(content, 'split_pages.zip');
+        }
+
+        async function compressPDF(file, message, downloadBtn) {
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const doc = new jsPDF();
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 0.5 }); // Reduced scale for compression
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: context, viewport }).promise;
+                doc.addImage(canvas.toDataURL('image/jpeg', 0.5), 'JPEG', 10, 10, 190, 277);
+                if (i < pdf.numPages) doc.addPage();
+            }
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">PDF compressed (reduced quality).</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'compressed.pdf');
+        }
+
+        async function pdfToWord(file, message, downloadBtn) {
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            let text = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                text += textContent.items.map(item => item.str).join(' ') + '\n';
+            }
+            const zip = new PizZip();
+            const doc = new docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+            doc.loadZip(zip);
+            doc.setData({ content: text });
+            doc.render();
+            const blob = doc.getZip().generate({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+            message.innerHTML = '<div class="success">PDF converted to Word.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'converted.docx');
+        }
+
+        async function pdfToPpt(file, message, downloadBtn) {
+            message.innerHTML = '<div class="success">PDF to PPT (simulated). Requires backend for full conversion.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(new Blob(['PPT content'], { type: 'application/vnd.ms-powerpoint' }), 'converted.ppt');
+        }
+
+        async function pdfToExcel(file, message, downloadBtn) {
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            let text = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                text += textContent.items.map(item => item.str).join(',') + '\n';
+            }
+            const workbook = XLSX.utils.book_new();
+            const ws = XLSX.utils.csv_to_sheet(text);
+            XLSX.utils.book_append_sheet(workbook, ws, 'Sheet1');
+            const blob = new Blob([XLSX.write(workbook, { bookType: 'xlsx', type: 'array' })], { type: 'application/octet-stream' });
+            message.innerHTML = '<div class="success">PDF converted to Excel.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'converted.xlsx');
+        }
+
+        async function wordToPDF(file, message, downloadBtn) {
+            message.innerHTML = '<div class="success">Word to PDF (simulated). Requires backend for full conversion.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(new Blob(['PDF content'], { type: 'application/pdf' }), 'converted.pdf');
+        }
+
+        async function pptToPDF(file, message, downloadBtn) {
+            message.innerHTML = '<div class="success">PPT to PDF (simulated). Requires backend for full conversion.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(new Blob(['PDF content'], { type: 'application/pdf' }), 'converted.pdf');
+        }
+
+        async function excelToPDF(file, message, downloadBtn) {
+            const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+            const ws = workbook.Sheets[workbook.SheetNames[0]];
+            const csv = XLSX.utils.sheet_to_csv(ws);
+            const doc = new jsPDF();
+            doc.text(csv, 10, 10);
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">Excel converted to PDF.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'converted.pdf');
+        }
+
+        async function editPDF(file, message, downloadBtn) {
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const doc = new jsPDF();
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1 });
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: context, viewport }).promise;
+                doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, 190, 277);
+                doc.text('Edited by PDF Tools Suite', 10, 20);
+                if (i < pdf.numPages) doc.addPage();
+            }
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">PDF edited (text added).</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'edited.pdf');
+        }
+
+        async function pdfToJPG(file, message, downloadBtn) {
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const page = await pdf.getPage(1);
+            const viewport = page.getViewport({ scale: 1 });
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: context, viewport }).promise;
+            const blob = dataUrltoBlob(canvas.toDataURL('image/jpeg'));
+            message.innerHTML = '<div class="success">PDF converted to JPG (first page).</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'converted.jpg');
+        }
+
+        async function jpgToPDF(files, message, downloadBtn) {
+            const doc = new jsPDF();
+            for (let file of files) {
+                const imgData = await readFileAsDataURL(file);
+                doc.addImage(imgData, 'JPEG', 10, 10, 190, 277);
+                if (file !== files[files.length - 1]) doc.addPage();
+            }
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">JPGs converted to PDF.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'converted.pdf');
+        }
+
+        async function signPDF(file, message, downloadBtn) {
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const doc = new jsPDF();
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1 });
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: context, viewport }).promise;
+                doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, 190, 277);
+                doc.text('Signed: User', 10, 20);
+                if (i < pdf.numPages) doc.addPage();
+            }
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">PDF signed.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'signed.pdf');
+        }
+
+        async function watermarkPDF(file, message, downloadBtn) {
+            const text = document.getElementById('watermarkText')?.value || 'Watermark';
+            const opacity = parseFloat(document.getElementById('watermarkOpacity')?.value || 0.5);
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const doc = new jsPDF();
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1 });
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: context, viewport }).promise;
+                doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, 190, 277);
+                doc.setGState(new doc.GState({ opacity }));
+                doc.text(text, 50, 50);
+                if (i < pdf.numPages) doc.addPage();
+            }
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">Watermark added.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'watermarked.pdf');
+        }
+
+        async function rotatePDF(file, message, downloadBtn) {
+            const angle = parseInt(document.getElementById('rotateAngle')?.value || 90);
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const doc = new jsPDF();
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1, rotation: angle });
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: context, viewport }).promise;
+                doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, 190, 277);
+                if (i < pdf.numPages) doc.addPage();
+            }
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">PDF rotated.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'rotated.pdf');
+        }
+
+        async function htmlToPDF(message, downloadBtn) {
+            const url = document.getElementById('htmlUrl')?.value;
+            if (!url) throw new Error('Please enter a URL or HTML');
+            const doc = new jsPDF();
+            const div = document.createElement('div');
+            div.innerHTML = url.includes('<') ? url : await (await fetch(url)).text();
+            const canvas = await html2canvas(div);
+            doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, 190, 277);
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">HTML converted to PDF.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'converted.pdf');
+        }
+
+        async function unlockPDF(file, message, downloadBtn) {
+            message.innerHTML = '<div class="success">PDF unlocked (simulated). Requires backend for password handling.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(file, 'unlocked.pdf');
+        }
+
+        async function protectPDF(file, message, downloadBtn) {
+            const password = document.getElementById('password')?.value;
+            if (!password) throw new Error('Please enter a password');
+            message.innerHTML = '<div class="success">PDF protected (simulated). Requires backend for encryption.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(file, 'protected.pdf');
+        }
+
+        async function organizePDF(file, message, downloadBtn) {
+            const pageOrder = document.getElementById('pageOrder')?.value.split(',').map(Number);
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const doc = new jsPDF();
+            for (let i of pageOrder) {
+                if (i > 0 && i <= pdf.numPages) {
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 1 });
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    await page.render({ canvasContext: context, viewport }).promise;
+                    doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, 190, 277);
+                    doc.addPage();
+                }
+            }
+            doc.deletePage(doc.internal.getNumberOfPages());
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">PDF organized.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'organized.pdf');
+        }
+
+        async function pdfToPDFA(file, message, downloadBtn) {
+            message.innerHTML = '<div class="success">PDF converted to PDF/A (simulated). Requires backend for PDF/A compliance.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(file, 'converted_pdfa.pdf');
+        }
+
+        async function repairPDF(file, message, downloadBtn) {
+            message.innerHTML = '<div class="success">PDF repaired (simulated). Requires backend for actual repair.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(file, 'repaired.pdf');
+        }
+
+        async function addPageNumbers(file, message, downloadBtn) {
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const doc = new jsPDF();
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1 });
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: context, viewport }).promise;
+                doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, 190, 277);
+                doc.text(`Page ${i}`, 180, 277);
+                if (i < pdf.numPages) doc.addPage();
+            }
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">Page numbers added.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'numbered.pdf');
+        }
+
+        async function scanToPDF(file, message, downloadBtn) {
+            const doc = new jsPDF();
+            const imgData = await readFileAsDataURL(file);
+            doc.addImage(imgData, 'JPEG', 10, 10, 190, 277);
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">Image converted to PDF (simulated scan).</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'scanned.pdf');
+        }
+
+        async function ocrPDF(file, message, downloadBtn) {
+            message.innerHTML = '<div class="success">OCR processed (simulated). Requires backend with Tesseract.js or similar.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(file, 'ocr_processed.pdf');
+        }
+
+        async function comparePDFs(files, message, downloadBtn) {
+            if (files.length < 2) throw new Error('Select at least two PDFs');
+            const texts = [];
+            for (let file of files) {
+                const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+                let text = '';
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    text += textContent.items.map(item => item.str).join(' ') + '\n';
+                }
+                texts.push(text);
+            }
+            const diff = texts[0] !== texts[1] ? 'Differences found' : 'No differences';
+            message.innerHTML = `<div class="success">PDFs compared: ${diff}</div>`;
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(new Blob([diff], { type: 'text/plain' }), 'comparison.txt');
+        }
+
+        async function redactPDF(file, message, downloadBtn) {
+            const redactText = document.getElementById('redactText')?.value || '';
+            if (!redactText) throw new Error('Please enter text to redact');
+            message.innerHTML = '<div class="success">PDF redacted (simulated). Requires backend for secure redaction.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(file, 'redacted.pdf');
+        }
+
+        async function cropPDF(file, message, downloadBtn) {
+            const x = parseInt(document.getElementById('cropX')?.value || 0);
+            const y = parseInt(document.getElementById('cropY')?.value || 0);
+            const width = parseInt(document.getElementById('cropWidth')?.value || 100);
+            const height = parseInt(document.getElementById('cropHeight')?.value || 100);
+            const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+            const doc = new jsPDF();
+            const page = await pdf.getPage(1);
+            const viewport = page.getViewport({ scale: 1 });
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = width;
+            canvas.height = height;
+            await page.render({ canvasContext: context, viewport, transform: [1, 0, 0, 1, -x, -y] }).promise;
+            doc.addImage(canvas.toDataURL('image/jpeg'), 'JPEG', 10, 10, width / 2, height / 2);
+            const blob = doc.output('blob');
+            message.innerHTML = '<div class="success">PDF cropped.</div>';
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(blob, 'cropped.pdf');
+        }
+
+        async function createWorkflow(file, message, downloadBtn) {
+            let config = {};
+            if (file) {
+                config = JSON.parse(await readFileAsText(file));
+            } else {
+                config = JSON.parse(document.getElementById('workflowConfig')?.value || '{}');
+            }
+            message.innerHTML = `<div class="success">Workflow created: ${JSON.stringify(config)}</div>`;
+            downloadBtn.style.display = 'block';
+            downloadBtn.onclick = () => downloadFile(new Blob([JSON.stringify(config)], { type: 'application/json' }), 'workflow.json');
+        }
+
+        function downloadFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function dataUrltoBlob(dataUrl) {
+            const arr = dataUrl.split(','), mime = arr[0].match(/:(.*?);/)[1];
+            const bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n);
+            for (let i = 0; i < n; i++) u8arr[i] = bstr.charCodeAt(i);
+            return new Blob([u8arr], { type: mime });
+        }
+
+        async function readFileAsDataURL(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function readFileAsText(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.readAsText(file);
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('toolModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            if (event.target === document.getElementById('toolModal')) {
+                closeModal();
+            }
+        };
+    </script>
+</body>
+</html>
